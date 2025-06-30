@@ -9,7 +9,7 @@
     "init": false,
     "homeassistant_api": true,
     "options": {
-        "fimp_server": "cube.home",
+        "fimp_server": "localhost",
         "fimp_username": "mqttuser",
         "fimp_password": "mqttpassword",
         "fimp_port": 1884,
