@@ -51,8 +51,7 @@ def create(mqtt, mode):
             """
     }
 
-    payload = json.dumps(component)
-    mqtt.publish(f"homeassistant/select/{identifier}/config", payload)
+    mqtt.publish_config("select", identifier, component)
 
     # Queue status
     status = None

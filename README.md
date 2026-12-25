@@ -47,6 +47,7 @@ Read more about the [FIMP protocol](https://github.com/futurehomeno/fimp-api).
 - Modus (home, away, sleep and vacation)
   - Set in entity `select.fh_mode`
 - Shortcuts
+- Adding and removing devices (see [below](#adding-and-removing-devices))
 
 ## Known issues / limitations
 
@@ -102,6 +103,19 @@ Settings -> Device & services -> add integration -> search for `MQTT` -> select 
    - Toggle the switches to your desired likings for mode and shortcuts.
 4. Start it. Supported devices should appear in the Home Assistant UI
 
+# Adding and removing devices
+
+The local API does not accept pairing commands, so this goes through Thingsplex on the hub:
+
+1. In the Futurehome app: `Settings -> Integrations`, install and start `Thingsplex Advanced UI`, and set a username and password in its `...` menu.
+2. In the add-on configuration, set `thingsplex_host` (the IP of the hub itself, also if `fimp_server` is another broker), `thingsplex_username` and `thingsplex_password`. Restart the add-on.
+
+The device "Futurehome Smarthub" then gets buttons for adding Z-Wave and Zigbee devices, removing Z-Wave devices and stopping, and a sensor with the result. Start with the button, then put the device in pairing mode. Pairing stops by itself after about 2 minutes.
+
+- Removing a Z-Wave device removes the first device that is put in pairing mode, so only operate the one you want to remove.
+- Zigbee devices must be removed in the Futurehome app.
+- A device added from Home Assistant shows up without a room. Devices added in the Futurehome app must have a room. Use the button "Oppdater enheter" to load them.
+
 # Development
 
 As this addon is not dependent on Home Assistant it's easiest to develop
@@ -130,6 +144,7 @@ pip install -r requirements.txt
 2. Edit `.env` and fill in hostnames and credentials
 
 3. Run `python run.py`
+4. Run tests with `python -m pytest pyfimptoha/tests`
 
 # Alternative FIMP integrations
 

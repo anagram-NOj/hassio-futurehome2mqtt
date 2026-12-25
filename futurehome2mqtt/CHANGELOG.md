@@ -1,3 +1,17 @@
+## 0.4.0
+
+- Added support for adding and removing devices from Home Assistant (requires Thingsplex, see README)
+- Added button for reloading devices from the hub
+- Entities are removed from Home Assistant when their device is gone from the hub
+- Entities become unavailable when the add-on stops, or the hub does not answer for about 3-4 minutes
+- Fixed `unknown` status for sensors where the value is 0 or false (e.g. power and motion)
+- Fixed "Invalid modes mode" warnings for renamed thermostats
+- Fixed duplicate MQTT clients after losing the connection
+- Replaced deprecated `object_id` with `default_entity_id`
+- Temperature sensors on devices with several channels are named after the channel (e.g. floor and wall on Heatit Z-TRM3)
+- Added `state_class` for temperature, humidity, illuminance and battery (long-term statistics)
+- (dev) Replaced the outdated test with tests for components and pairing
+
 ## 0.3.8
 
 - Added option to select if you want to include or exclude mode & shortcuts

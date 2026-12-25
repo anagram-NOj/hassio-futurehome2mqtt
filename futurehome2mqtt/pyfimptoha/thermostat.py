@@ -36,12 +36,14 @@ def new_thermostat(
             }
         """,
         "mode_command_topic": command_topic,
-        "mode_state_template": f"""
-            {{% if value_json.type == 'evt.mode.report' %}}
-                {{{{ value_json.val }}}}
-            {{% else %}}
-                {{{{ states('climate.{identifier}') }}}}
-            {{% endif %}}
+        # Setpoint reports use the same topic. Home Assistant does not ignore an empty
+        # mode, so repeat the current one ("this" works also if the entity is renamed).
+        "mode_state_template": """
+            {% if value_json.type == 'evt.mode.report' %}
+                {{ value_json.val }}
+            {% else %}
+                {{ this.state }}
+            {% endif %}
         """,
         "mode_state_topic": state_topic,
         "modes": supported_thermostat_modes,
@@ -84,8 +86,7 @@ def new_thermostat(
     if current_temperature_component:
         merged_component = {**merged_component, **current_temperature_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/climate/{identifier}/config", payload)
+    mqtt.publish_config("climate", identifier, merged_component)
 
     # Queue status
     if fan_component:
@@ -99,6 +100,20 @@ def new_thermostat(
         }
         fan_mode_payload = json.dumps(fan_payload)
         statuses.append((f"pt:j1/mt:cmd{device['services']['fan_ctrl']['addr']}", fan_mode_payload))
+
+    if device.get("param") and device["param"].get("thermostatMode"):
+        mode = device["param"]["thermostatMode"]
+        data_mode = {
+            "props": {},
+            "serv": "thermostat",
+            "type": "evt.mode.report",
+            "val_t": "string",
+            "val": f"{mode}",
+            "src": "homeassistant"
+        }
+        payload_mode = json.dumps(data_mode)
+        if payload_mode:
+            statuses.append((state_topic, payload_mode))
 
     if device.get("param") and device["param"].get("targetTemperature"):
         temp = device["param"]["targetTemperature"]
@@ -117,20 +132,6 @@ def new_thermostat(
         payload_temp = json.dumps(data_temp)
         if payload_temp:
             statuses.append((state_topic, payload_temp))
-
-    if device.get("param") and device["param"].get("thermostatMode"):
-        mode = device["param"]["thermostatMode"]
-        data_mode = {
-            "props": {},
-            "serv": "thermostat",
-            "type": "evt.mode.report",
-            "val_t": "string",
-            "val": f"{mode}",
-            "src": "homeassistant"
-        }
-        payload_mode = json.dumps(data_mode)
-        if payload_mode:
-            statuses.append((state_topic, payload_mode))
     return statuses
 
 

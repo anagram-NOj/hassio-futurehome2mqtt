@@ -41,8 +41,7 @@ def new_button(mqtt, shortcut, debug):
         # https://stackoverflow.com/questions/5466451/how-do-i-escape-curly-brace-characters-in-a-string-while-using-format-or/5466478#5466478
     }
 
-    payload = json.dumps(component)
-    mqtt.publish(f"homeassistant/button/{identifier}/config", payload)
+    mqtt.publish_config("button", identifier, component)
     if debug:
         print(f"Creating button device for shortcut id: {shortcut_id}")
 

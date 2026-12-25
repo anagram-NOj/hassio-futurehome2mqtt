@@ -9,3 +9,8 @@ SELECTED_DEVICES_MODE="default" # default, include, exclude
 SELECTED_DEVICES=
 INCLUDE_MODE=True
 INCLUDE_SHORTCUTS=True
+# ip of the hub, for adding and removing devices
+THINGSPLEX_HOST=
+THINGSPLEX_USERNAME=
+THINGSPLEX_PASSWORD=
+STATE_FILE=state.json

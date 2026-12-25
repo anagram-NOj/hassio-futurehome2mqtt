@@ -12,10 +12,7 @@ if __name__ == "__main__":
     else:
         print('Starting service...')
         f = fimp.Client()
-        print('Sleeping forever...')
 
         while True:
-            if not f.connected:
-                print("MQTT client: No longer connected... Exiting")
-                break
-            time.sleep(20)
+            time.sleep(fimp.HEARTBEAT_SECONDS)
+            f.heartbeat()

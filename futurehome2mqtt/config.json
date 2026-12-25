@@ -1,6 +1,6 @@
 {
     "name": "Futurehome FIMP integration",
-    "version": "0.3.8",
+    "version": "0.4.0",
     "slug": "futurehome_fimp",
     "description": "Futurehome FIMP integration",
     "url": "https://github.com/espenhaland/hassio-futurehome2mqtt",
@@ -18,7 +18,10 @@
         "selected_devices_mode": "default",
         "selected_devices": "",
         "include_mode": true,
-        "include_shortcuts": true
+        "include_shortcuts": true,
+        "thingsplex_host": "",
+        "thingsplex_username": "",
+        "thingsplex_password": ""
       },
       "schema": {
         "fimp_server": "str",
@@ -30,7 +33,10 @@
         "selected_devices_mode": "list(default|include|exclude)",
         "selected_devices": "str?",
         "include_mode": "bool",
-        "include_shortcuts": "bool"
+        "include_shortcuts": "bool",
+        "thingsplex_host": "str?",
+        "thingsplex_username": "str?",
+        "thingsplex_password": "password?"
       },
       "breaking_versions": [
         "0.3.3"

@@ -92,8 +92,7 @@ def new_light(
     else:
         print("An error occured while constructing device")
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/light/{identifier}/config", payload)
+    mqtt.publish_config("light", identifier, merged_component)
 
     # Queue statuses
     status = None

@@ -52,8 +52,7 @@ def new_switch(
 
     # Merge default_component with switch_component
     merged_component = {**default_component, **switch_component}
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/switch/{identifier}/config", payload)
+    mqtt.publish_config("switch", identifier, merged_component)
 
     # Queue status
     status = None

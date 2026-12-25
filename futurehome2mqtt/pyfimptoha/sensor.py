@@ -8,29 +8,39 @@ def new_sensor(
         service_name,
         state_topic,
         identifier,
-        default_component
+        default_component,
+        channel_name=None
 ):
     """
     Creates sensors in Home Assistant based on FIMP services
     """
 
+    params = {
+        "mqtt": mqtt,
+        "device": device,
+        "service_name": service_name,
+        "state_topic": state_topic,
+        "identifier": identifier,
+        "default_component": default_component
+    }
+
     if service_name == "battery":
-        return battery(**locals())
+        return battery(**params)
 
     elif service_name == "sensor_lumin":
-        return sensor_lumin(**locals())
+        return sensor_lumin(**params)
 
     elif service_name == "sensor_presence":
-        return sensor_presence(**locals())
+        return sensor_presence(**params)
 
     elif service_name == "sensor_temp":
-        return sensor_temp(**locals())
+        return sensor_temp(**params, channel_name=channel_name)
 
     elif service_name == "sensor_humid":
-        return sensor_humid(**locals())
+        return sensor_humid(**params)
 
     elif service_name == "sensor_contact":
-        return sensor_contact(**locals())
+        return sensor_contact(**params)
 
     else:
         print("Failed to create sensor")
@@ -49,6 +59,7 @@ def battery(
     battery_component = {
         "name": "(batteri)",
         "device_class": "battery",
+        "state_class": "measurement",
         # "entity_category": "diagnostic",
         "unit_of_measurement": unit_of_measurement,
         "value_template": """
@@ -61,8 +72,7 @@ def battery(
     # Merge default_component with battery_component
     merged_component = {**default_component, **battery_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/sensor/{identifier}/config", payload)
+    mqtt.publish_config("sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -94,6 +104,7 @@ def sensor_lumin(
     lumin_component = {
         "name": "(belysningsstyrke)",
         "device_class": "illuminance",
+        "state_class": "measurement",
         "unit_of_measurement": unit_of_measurement,
         "value_template": """
             {% if value_json.type == 'evt.sensor.report' %}
@@ -105,8 +116,7 @@ def sensor_lumin(
     # Merge default_component with lumin_component
     merged_component = {**default_component, **lumin_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/sensor/{identifier}/config", payload)
+    mqtt.publish_config("sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -146,8 +156,7 @@ def sensor_presence(
     # Merge default_component with presence_component
     merged_component = {**default_component, **presence_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/binary_sensor/{identifier}/config", payload)
+    mqtt.publish_config("binary_sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -170,13 +179,15 @@ def sensor_temp(
         service_name,
         state_topic,
         identifier,
-        default_component
+        default_component,
+        channel_name=None
 ):
 
     unit_of_measurement = "°C"
     temp_component = {
-        "name": "(temperatur)",
+        "name": f"{channel_name} (temperatur)" if channel_name else "(temperatur)",
         "device_class": "temperature",
+        "state_class": "measurement",
         "unit_of_measurement": unit_of_measurement,
         "value_template": """
             {% if value_json.type == 'evt.sensor.report' %}
@@ -186,13 +197,13 @@ def sensor_temp(
     }
 
     # This will prevent device name for Heatit z-trm3 to be overwritten with the sensor name
-    del default_component["device"]["name"]
+    if channel_name:
+        del default_component["device"]["name"]
 
     # Merge default_component with temp_component
     merged_component = {**default_component, **temp_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/sensor/{identifier}/config", payload)
+    mqtt.publish_config("sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -221,6 +232,7 @@ def sensor_humid(
     humid_component = {
         "name": "(luftfuktighet)",
         "device_class": "humidity",
+        "state_class": "measurement",
         "unit_of_measurement": unit_of_measurement,
         "value_template": """
             {% if value_json.type == 'evt.sensor.report' %}
@@ -232,8 +244,7 @@ def sensor_humid(
     # Merge default_compontent with humid_component
     merged_component = {**default_component, **humid_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/sensor/{identifier}/config", payload)
+    mqtt.publish_config("sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -281,8 +292,7 @@ def sensor_contact(
     # Merge default_component with presence_component
     merged_component = {**default_component, **contact_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/binary_sensor/{identifier}/config", payload)
+    mqtt.publish_config("binary_sensor", identifier, merged_component)
 
     # Queue statuses
     status = None
@@ -304,8 +314,8 @@ def sensor_contact(
 
 def queue_status(param, device, props, serv, typ, val_t):
     payload = None
-    if device.get("param") and device["param"].get(f"{param}"):
-        value = device["param"][f"{param}"]
+    if device.get("param") and device["param"].get(param) is not None:
+        value = device["param"][param]
         data = {
             "props": props,
             "serv": f"{serv}",

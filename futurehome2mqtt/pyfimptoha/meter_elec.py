@@ -87,8 +87,8 @@ def meter_elec_sensor(
 
 def queue_status(param, device, props, serv, typ, val_t):
     payload = None
-    if device.get("param") and device["param"].get(f"{param}"):
-        value = device["param"][f"{param}"]
+    if device.get("param") and device["param"].get(param) is not None:
+        value = device["param"][param]
         data = {
             "props": props,
             "serv": f"{serv}",
@@ -167,5 +167,4 @@ def create_sensor(name, device_class, state_class, unit_of_measurement, value_te
         "unique_id": identifier
     }
     merged_component = {**default_component, **x_component}
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/sensor/{identifier}/config", payload)
+    mqtt.publish_config("sensor", identifier, merged_component)

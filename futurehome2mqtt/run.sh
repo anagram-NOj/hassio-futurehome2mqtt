@@ -11,6 +11,9 @@ export SELECTED_DEVICES_MODE=$(bashio::config 'selected_devices_mode')
 export SELECTED_DEVICES=$(bashio::config 'selected_devices')
 export INCLUDE_MODE=$(bashio::config 'include_mode')
 export INCLUDE_SHORTCUTS=$(bashio::config 'include_shortcuts')
+export THINGSPLEX_HOST=$(bashio::config 'thingsplex_host')
+export THINGSPLEX_USERNAME=$(bashio::config 'thingsplex_username')
+export THINGSPLEX_PASSWORD=$(bashio::config 'thingsplex_password')
 export PYTHONUNBUFFERED=1
 
 echo Starting Futurehome FIMP to Home Assistant

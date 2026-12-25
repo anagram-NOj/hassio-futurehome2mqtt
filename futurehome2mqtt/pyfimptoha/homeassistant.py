@@ -1,6 +1,3 @@
-import time
-
-import paho.mqtt.client as client
 import pyfimptoha.sensor as sensor
 import pyfimptoha.meter_elec as meter_elec
 import pyfimptoha.light as light
@@ -20,16 +17,18 @@ def create_components(
         rooms: list,
         shortcuts: list,
         mode: str,
-        mqtt: client,
+        mqtt,
         selected_devices_mode: str,
         selected_devices: list,
         debug: bool,
         include_mode: bool,
-        include_shortcuts: bool
+        include_shortcuts: bool,
+        added_devices=()
 ):
     """
     Creates HA components out of FIMP devices
-    by pushing them to Home Assistant using MQTT discovery
+    by pushing them to Home Assistant using MQTT discovery.
+    Returns the statuses to publish when the components are created
     """
 
     print('Received list of devices from FIMP. FIMP reported %s devices' % (len(devices)))
@@ -38,14 +37,14 @@ def create_components(
     statuses = []
 
     for device in devices:
-        # Skip device without room
+        # Skip device without room, unless it was just added from Home Assistant
         room_id = device["room"]
-        if room_id is None:
+        if room_id is None and str(device["id"]) not in added_devices:
             continue
 
         address = device["fimp"]["address"]
         adapter = get_adapter_name(device)
-        name = device["client"]["name"]
+        name = get_device_name(device)
         vinc_id = device["id"]
         functionality = device["functionality"]
         room_alias = get_room_alias(rooms, room_id)
@@ -83,13 +82,14 @@ def create_components(
                 "device": {
                     "identifiers": f"{adapter}_{address}",
                     "name": f"{name}",
-                    "suggested_area": f"{room_alias}",
                     "hw_version": f"{model}",
                     "model": f"{model_alias}",
                     "sw_version": f"{adapter}_{address}"
                 },
                 "state_topic": state_topic
             }
+            if room_alias:
+                default_component["device"]["suggested_area"] = room_alias
             common_params = {
                 "mqtt": mqtt,
                 "device": device,
@@ -104,7 +104,11 @@ def create_components(
             if service_name in SUPPORTED_SENSORS:
                 if debug:
                     print(f"- Service: {service_name}")
-                status = sensor.new_sensor(**common_params, service_name=service_name)
+                status = sensor.new_sensor(
+                    **common_params,
+                    service_name=service_name,
+                    channel_name=get_channel_name(device, devices)
+                )
                 if status:
                     statuses.append(status)
 
@@ -135,7 +139,7 @@ def create_components(
                     statuses.append(status)
 
             # Appliance
-            elif functionality == "appliance" or device["type"]["type"] == "boiler":
+            elif functionality == "appliance" or (device.get("type") or {}).get("type") == "boiler":
                 if service_name == "out_bin_switch":
                     if debug:
                         print(f"- Service: {service_name}")
@@ -173,12 +177,12 @@ def create_components(
             shortcut_button.new_button(mqtt, shortcut, debug)
 
 
-    mqtt.loop()
-    time.sleep(2)
+    return statuses
+
+
+def publish_statuses(mqtt, statuses, debug):
     print("Publishing statuses...")
-    for state in statuses:
-        topic = state[0]
-        payload = state[1]
+    for topic, payload in statuses:
         mqtt.publish(topic, payload)
         if debug:
             print(topic)
@@ -196,5 +200,22 @@ def get_adapter_name(device):
 
 
 def get_room_alias(rooms, room_id):
-    room_alias = [room["alias"] for room in rooms if room["id"] == room_id][0]
-    return room_alias
+    return next((room["alias"] for room in rooms if room["id"] == room_id), None)
+
+
+def get_device_name(device):
+    return (device.get("client") or {}).get("name") or device.get("modelAlias") or f"Enhet {device['id']}"
+
+
+def get_channel_name(device, devices):
+    """
+    Channels of one physical device (e.g. floor and wall sensor on Heatit Z-TRM3) become one
+    device in Home Assistant. Returns the channel's own name if there is more than one
+    channel with a room.
+    """
+    for other in devices:
+        if other["id"] != device["id"] and other["room"] is not None \
+                and other["fimp"]["adapter"] == device["fimp"]["adapter"] \
+                and other["fimp"]["address"] == device["fimp"]["address"]:
+            return get_device_name(device)
+    return None

@@ -44,8 +44,7 @@ def door_lock(
     # Merge default_component with lock_component
     merged_component = {**default_component, **lock_component}
 
-    payload = json.dumps(merged_component)
-    mqtt.publish(f"homeassistant/lock/{identifier}/config", payload)
+    mqtt.publish_config("lock", identifier, merged_component)
 
     # Queue status
     status = None
